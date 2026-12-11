@@ -1,0 +1,418 @@
+{
+ "nodes": [
+  {
+   "id": "ncvg5g7y",
+   "x": 640,
+   "y": 40,
+   "title": "Behringer WING Compact",
+   "subtitle": "24 входа Midas PRO · 3× AES50",
+   "accent": "#e8933c",
+   "ports": [
+    {
+     "id": "pq8zwwyb",
+     "name": "IN1",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "p9vn44mj",
+     "name": "IN2",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pgm1tdy0",
+     "name": "IN3",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pt1vphw3",
+     "name": "IN4",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pcfzyi3u",
+     "name": "IN5",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "p220i4od",
+     "name": "IN6",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pg3bcjpz",
+     "name": "OUT1",
+     "dir": "out",
+     "conn": "XLR-M"
+    },
+    {
+     "id": "ppe68dar",
+     "name": "OUT2",
+     "dir": "out",
+     "conn": "XLR-M"
+    },
+    {
+     "id": "pyib8ptt",
+     "name": "OUT3",
+     "dir": "out",
+     "conn": "XLR-M"
+    },
+    {
+     "id": "ppb50a75",
+     "name": "OUT4",
+     "dir": "out",
+     "conn": "XLR-M"
+    },
+    {
+     "id": "ppkcrwxt",
+     "name": "AES50-A",
+     "dir": "out",
+     "conn": "EtherCON"
+    },
+    {
+     "id": "p8enwg2y",
+     "name": "AES50-B",
+     "dir": "out",
+     "conn": "EtherCON"
+    }
+   ]
+  },
+  {
+   "id": "nhnzciad",
+   "x": 1100,
+   "y": 10,
+   "title": "Main PA Left",
+   "subtitle": "QSC K12.2 · 500 Вт",
+   "accent": "#f2d14a",
+   "ports": [
+    {
+     "id": "p3201yrt",
+     "name": "IN",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pyry5s7i",
+     "name": "XLR In",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "p0ixm9ga",
+     "name": "Thru",
+     "dir": "out",
+     "conn": "1/4\" TRS"
+    }
+   ]
+  },
+  {
+   "id": "n6asv96z",
+   "x": 1100,
+   "y": 150,
+   "title": "Main PA Right",
+   "subtitle": "QSC K12.2 · 500 Вт",
+   "accent": "#f2d14a",
+   "ports": [
+    {
+     "id": "p7u49yfy",
+     "name": "IN",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pou23hq6",
+     "name": "XLR In",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pclx8zqy",
+     "name": "Thru",
+     "dir": "out",
+     "conn": "1/4\" TRS"
+    }
+   ]
+  },
+  {
+   "id": "n9lpr7u4",
+   "x": 420,
+   "y": 380,
+   "title": "Midas DL32",
+   "subtitle": "32 входа · 16 выходов · 3U",
+   "accent": "#3fa9f5",
+   "ports": [
+    {
+     "id": "pajl9ub6",
+     "name": "XLR in 1",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pem2kw2m",
+     "name": "XLR in 2",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pvw8mnre",
+     "name": "XLR in 3",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pmg1ii21",
+     "name": "XLR in 4",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "p0dd5go2",
+     "name": "XLR in 5",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pksos4z9",
+     "name": "XLR in 6",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "por5dszs",
+     "name": "XLR in 7",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "p6thtu01",
+     "name": "XLR in 8",
+     "dir": "in",
+     "conn": "XLR-F"
+    },
+    {
+     "id": "pfnlsvg0",
+     "name": "XLR out 1",
+     "dir": "out",
+     "conn": "XLR-M"
+    },
+    {
+     "id": "p6ww4cnz",
+     "name": "XLR out 2",
+     "dir": "out",
+     "conn": "XLR-M"
+    },
+    {
+     "id": "py5iuaf3",
+     "name": "XLR out 3",
+     "dir": "out",
+     "conn": "XLR-M"
+    },
+    {
+     "id": "px4ie1o5",
+     "name": "XLR out 4",
+     "dir": "out",
+     "conn": "XLR-M"
+    },
+    {
+     "id": "pl249bi2",
+     "name": "AES-A",
+     "dir": "out",
+     "conn": "AES/EBU"
+    },
+    {
+     "id": "pr6i5wms",
+     "name": "AES-B",
+     "dir": "out",
+     "conn": "AES/EBU"
+    }
+   ]
+  },
+  {
+   "id": "nw14doxw",
+   "x": 40,
+   "y": 380,
+   "title": "Worship Leader Vox",
+   "subtitle": "Shure SM58",
+   "accent": "#e8933c",
+   "ports": [
+    {
+     "id": "p65scafu",
+     "name": "XLR Out",
+     "dir": "out",
+     "conn": "XLR-M"
+    }
+   ]
+  },
+  {
+   "id": "n3nh3oi4",
+   "x": 40,
+   "y": 520,
+   "title": "Worship Leader Vox",
+   "subtitle": "Shure SM58",
+   "accent": "#e8933c",
+   "ports": [
+    {
+     "id": "pffbe9f2",
+     "name": "XLR Out",
+     "dir": "out",
+     "conn": "XLR-M"
+    }
+   ]
+  },
+  {
+   "id": "ntqihuj8",
+   "x": 40,
+   "y": 240,
+   "title": "Pastor Headset",
+   "subtitle": "Shure QLXD4 · 15 мВт",
+   "accent": "#e05b5b",
+   "ports": [
+    {
+     "id": "p6w5t7hv",
+     "name": "XLR Out",
+     "dir": "out",
+     "conn": "XLR-M"
+    }
+   ]
+  },
+  {
+   "id": "nmjyvz8d",
+   "x": 40,
+   "y": 90,
+   "title": "Playback Mac",
+   "subtitle": "ProPresenter",
+   "accent": "#4cd07d",
+   "ports": [
+    {
+     "id": "pm6dcifd",
+     "name": "Out L",
+     "dir": "out",
+     "conn": "XLR-M"
+    },
+    {
+     "id": "phpxv7ft",
+     "name": "Out R",
+     "dir": "out",
+     "conn": "XLR-M"
+    }
+   ]
+  }
+ ],
+ "cables": [
+  {
+   "id": "cb2ek6uz",
+   "from": {
+    "node": "ntqihuj8",
+    "side": "out",
+    "port": "p6w5t7hv"
+   },
+   "to": {
+    "node": "n9lpr7u4",
+    "side": "in",
+    "port": "pajl9ub6"
+   },
+   "kind": "analog",
+   "label": ""
+  },
+  {
+   "id": "c48x3d1j",
+   "from": {
+    "node": "nw14doxw",
+    "side": "out",
+    "port": "p65scafu"
+   },
+   "to": {
+    "node": "n9lpr7u4",
+    "side": "in",
+    "port": "pem2kw2m"
+   },
+   "kind": "analog",
+   "label": ""
+  },
+  {
+   "id": "cwitbl6i",
+   "from": {
+    "node": "n3nh3oi4",
+    "side": "out",
+    "port": "pffbe9f2"
+   },
+   "to": {
+    "node": "n9lpr7u4",
+    "side": "in",
+    "port": "pvw8mnre"
+   },
+   "kind": "analog",
+   "label": ""
+  },
+  {
+   "id": "cqbbjof1",
+   "from": {
+    "node": "n9lpr7u4",
+    "side": "out",
+    "port": "pl249bi2"
+   },
+   "to": {
+    "node": "ncvg5g7y",
+    "side": "in",
+    "port": "pq8zwwyb"
+   },
+   "kind": "digital",
+   "label": "AES50"
+  },
+  {
+   "id": "ccgrh3x0",
+   "from": {
+    "node": "ncvg5g7y",
+    "side": "out",
+    "port": "pg3bcjpz"
+   },
+   "to": {
+    "node": "nhnzciad",
+    "side": "in",
+    "port": "pyry5s7i"
+   },
+   "kind": "analog",
+   "label": ""
+  },
+  {
+   "id": "cse4257j",
+   "from": {
+    "node": "ncvg5g7y",
+    "side": "out",
+    "port": "ppe68dar"
+   },
+   "to": {
+    "node": "n6asv96z",
+    "side": "in",
+    "port": "pou23hq6"
+   },
+   "kind": "analog",
+   "label": ""
+  },
+  {
+   "id": "cmzmez07",
+   "from": {
+    "node": "nmjyvz8d",
+    "side": "out",
+    "port": "pm6dcifd"
+   },
+   "to": {
+    "node": "ncvg5g7y",
+    "side": "in",
+    "port": "p9vn44mj"
+   },
+   "kind": "analog",
+   "label": ""
+  }
+ ],
+ "view": {
+  "x": 80,
+  "y": 80,
+  "k": 1
+ }
+}

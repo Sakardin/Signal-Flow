@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Схема — редактор сигнальных цепей</title>
+<style>
+  :root{
+    --bg:#0f1013; --panel:#16171b; --panel2:#1b1c21; --line:#26272d;
+    --txt:#e8e9ec; --muted:#8b8d96; --dim:#6f7280; --accent:#e8933c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+    font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif}
+  #app{display:flex;flex-direction:column;height:100%}
+
+  header{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--panel);
+    border-bottom:1px solid var(--line);flex-wrap:wrap;flex:0 0 auto}
+  header .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+  header .brand{font-weight:600;margin-right:8px;letter-spacing:.2px}
+  header .brand small{color:var(--dim);font-weight:400;margin-left:6px}
+  button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;
+    padding:6px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+  button:hover{background:#24262c;border-color:#34363d}
+  button.primary{background:#2b2118;border-color:#5a4128;color:#f0b57a}
+  button.primary:hover{background:#332718}
+  button.danger:hover{background:#3a1f1f;border-color:#6b3030;color:#ffb3b3}
+  #zoomLabel{min-width:46px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+  #fileStat{font-size:11.5px;color:var(--dim);max-width:230px;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;padding:0 2px}
+  #fileStat.ok{color:#7fd1a3}
+  #fileStat.need{color:#f0b57a}
+  #fileStat.err{color:#ff9b9b}
+
+  #stage{position:relative;flex:1 1 auto;overflow:hidden;cursor:default}
+  #stage.panning{cursor:grabbing}
+  svg#board{display:block;width:100%;height:100%;touch-action:none}
+  .hint{position:absolute;left:14px;bottom:12px;color:var(--dim);font-size:11.5px;
+    background:rgba(15,16,19,.82);border:1px solid var(--line);border-radius:8px;padding:6px 9px;
+    pointer-events:none;max-width:46ch}
+  #legend{position:absolute;right:14px;bottom:12px;background:rgba(15,16,19,.86);border:1px solid var(--line);
+    border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--muted);pointer-events:none}
+  #legend div{display:flex;align-items:center;gap:7px;margin:2px 0}
+  #legend i{width:16px;height:3px;border-radius:2px;display:inline-block}
+
+  .modal{position:absolute;inset:0;background:rgba(6,7,9,.62);display:none;align-items:center;justify-content:center;z-index:20}
+  .modal.on{display:flex}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;
+    width:min(520px,92vw);max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .card h3{margin:0 0 12px;font-size:15px}
+  .row{display:flex;gap:10px;margin-bottom:10px}
+  .row>label{flex:1;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted)}
+  input,textarea,select{background:#101114;border:1px solid var(--line);border-radius:7px;color:var(--txt);
+    padding:7px 9px;font:inherit;font-size:12.5px;width:100%}
+  textarea{resize:vertical;min-height:74px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+  .swatches{display:flex;gap:6px}
+  .swatches button{width:26px;height:26px;padding:0;border-radius:7px}
+  .swatches button.sel{outline:2px solid #fff3;outline-offset:1px;border-color:#fff6}
+  .crow{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .crow input[type=color]{width:36px;height:28px;padding:2px;cursor:pointer;background:#101114}
+  .crow input.hex{width:112px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+  .crow input.hex.bad{border-color:#7a3b3b;color:#ffb3b3}
+  .recent{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;min-height:22px}
+  .recent button{width:22px;height:22px;padding:0;border-radius:6px}
+  .recent button:hover{border-color:#fff6}
+  .tip{color:var(--dim);font-size:11.5px;margin:-4px 0 10px}
+
+  /* порты в модалке */
+  .phead{display:flex;align-items:center;justify-content:space-between;margin:14px 0 7px}
+  .phead b{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.3px}
+  .phead .grp{position:relative;display:flex;gap:6px}
+  .ports{display:flex;flex-direction:column;gap:6px;max-height:290px;overflow:auto;padding-right:2px}
+  .prow{display:grid;grid-template-columns:16px 1fr 120px 86px 70px;gap:6px;align-items:center}
+  .prow select,.prow input{padding:5px 7px;font-size:12px}
+  .pgrip{cursor:grab;color:#5c5f68;font-size:13px;text-align:center;user-select:none;line-height:1}
+  .pgrip:hover{color:#c9cbd3}
+  .prow.dragging{opacity:.45}
+  .pacts{display:flex;gap:4px}
+  .prow .pmv{padding:0;width:22px;height:26px;font-size:11px;line-height:1;color:#8b8d96}
+  .prow .pmv:hover{color:#e8e9ec}
+  .prow .pdel{padding:0;width:22px;height:26px;line-height:1;color:#8b8d96}
+  .prow .pdel:hover{color:#ffb3b3;background:#3a1f1f;border-color:#6b3030}
+  .card.wide{width:min(680px,94vw)}
+  .pempty{color:var(--dim);font-size:12px;padding:8px 0}
+  .menu{position:absolute;top:34px;left:0;background:var(--panel2);border:1px solid var(--line);
+    border-radius:9px;padding:4px;z-index:5;min-width:132px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  .menu button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:6px;padding:6px 9px}
+  .menu button:hover{background:#2b2d34}
+  .bulk{border:1px solid var(--line);border-radius:9px;padding:9px;margin-top:8px;background:#131418}
+  .bulk textarea{min-height:64px}
+  .bulk .row{margin-bottom:8px}
+  .cols{display:flex;gap:8px;align-items:flex-end}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span class="brand">Схема<small>сигнальные цепи</small></span>
+    <button id="btnAdd" class="primary">+ Устройство</button>
+    <button id="btnDup">Дублировать</button>
+    <button id="btnDel" class="danger">Удалить</button>
+    <span class="sep"></span>
+    <button id="btnDemo">Пример</button>
+    <button id="btnClear" class="danger">Очистить</button>
+    <span class="sep"></span>
+    <button id="btnSave" title="Схема сохраняется в браузере автоматически после каждой правки. Файл-копия — «Экспорт JSON».">Сохранить</button>
+    <button id="btnFile" class="primary" title="Выбрать файл схемы: дальше каждая правка записывается в него автоматически">В файл…</button>
+    <span id="fileStat"></span>
+    <button id="btnJson">Экспорт JSON</button>
+    <button id="btnLoad">Импорт JSON</button>
+    <button id="btnPng">PNG</button>
+    <button id="btnSvg">SVG</button>
+    <span class="sep"></span>
+    <button id="btnOut">−</button><span id="zoomLabel">100%</span><button id="btnIn">+</button>
+    <button id="btnFit">Вписать</button>
+    <input type="file" id="fileJson" accept=".json,application/json" style="display:none">
+  </header>
+
+  <div id="stage">
+    <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="hint">Тяни кружок порта на кружок — получится кабель. Двойной клик: по карточке — редактор устройства (порты, разъёмы, направление), по кабелю — подпись и тип, по названию/порту — переименовать, по пустому месту — новое устройство. Карточка двигается перетаскиванием (или стрелками), фон — панорама, колесо — зум. Delete — удалить выбранное, Enter — открыть редактор.</div>
+    <div id="legend"></div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="card" id="modalCard"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- цвета и типы сигналов ---------- */
+const KINDS = {
+  analog : {name:'Analog audio',   color:'#e8933c', label:'AUDIO'},
+  digital: {name:'Digital audio',  color:'#6c63ff', label:'AES50'},
+  network: {name:'Network',        color:'#3fa9f5', label:'NET'},
+  rf     : {name:'RF / antenna',   color:'#4cd07d', label:'RF'},
+  power  : {name:'Power',          color:'#e05b5b', label:'PWR'},
+  video  : {name:'Video',          color:'#2fd0c8', label:'VIDEO'},
+  speaker: {name:'Speaker level',  color:'#f2d14a', label:'SPK'}
+};
+const ACCENTS = ['#e8933c','#6c63ff','#4cd07d','#3fa9f5','#e05b5b','#2fd0c8','#f2d14a','#b06cf0'];
+/* ---------- цвета: hex и недавние ---------- */
+const RECENT_KEY = 'signalflow.colors';
+function normHex(v){
+  let s = String(v == null ? '' : v).trim().replace(/^#/, '').toLowerCase();
+  if (/^[0-9a-f]{3}$/.test(s)) s = s.split('').map(c => c + c).join('');
+  return /^[0-9a-f]{6}$/.test(s) ? '#' + s : null;
+}
+function readRecents(){
+  try{
+    const a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    return Array.isArray(a) ? a.filter(x => normHex(x)) : [];
+  }catch(e){ return []; }
+}
+function pushRecent(col){
+  const list = readRecents().filter(c => c !== col);
+  list.unshift(col);
+  const out = list.slice(0,10);
+  try{ localStorage.setItem(RECENT_KEY, JSON.stringify(out)); }catch(e){}
+  return out;
+}
+
+/* ---------- геометрия карточки ---------- */
+const W = 268, HEAD = 50, COLH = 16, ROWH = 22, PADB = 9, JX = 18, LX = 34;
+
+const uid = (p='n') => p + Math.random().toString(36).slice(2,9);
+
+let state = { nodes:[], cables:[], view:{x:60,y:60,k:1} };
+let sel = null;                 // {type:'node'|'cable', id}
+let drag = null;                // {mode:'pan'|'node'|'link', ...}
+const $ = s => document.querySelector(s);
+const svg = $('#board');
+const board = document.createElementNS('http://www.w3.org/2000/svg','g');
+svg.appendChild(board);
+
+/* ---------- измерение текста ---------- */
+const mc = document.createElement('canvas').getContext('2d');
+function fit(text, maxPx, font){
+  mc.font = font;
+  if (mc.measureText(text).width <= maxPx) return text;
+  let t = text;
+  while (t.length > 1 && mc.measureText(t + '…').width > maxPx) t = t.slice(0,-1);
+  return t + '…';
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- модель ----------
+   порт: {id, name, dir:'in'|'out'|'io', conn:'XLR-F'}
+   'io' (двунаправленный) рисуется и в колонке IN, и в колонке OUT */
+const CONNECTORS = ['None','1/4" TRS','1/4" TS','3.5mm TRS','ADAT','AES/EBU','AVB','Bates','Bluetooth',
+  'BNC','C13','C14','Cam-Lock','Coax','Dante','DisplayPort','DMX','Edison','EtherCON','Fiber','Generic',
+  'GPIO','HDMI','IEC','Joy','MADI','Mini-Jack','Mini-XLR','NDI','NL4','Optical','PowerCon','PowerCon In',
+  'PowerCon Out','RCA','RJ45','RS-232','RS-485','S/PDIF','SDI','Schuko','SpeakON','Terminal Block',
+  'Thunderbolt','TRS','TS','USB-A','USB-B','USB-C','VGA','Wireless / AIR','XLR-F','XLR-F (combo)','XLR-M'];
+const DIRS = {in:'Вход', out:'Выход', io:'I/O'};
+function guessConn(name){
+  const s = (name||'').toUpperCase();
+  if (/AES50|STAGECONNECT|ULTRANET/.test(s)) return 'EtherCON';
+  if (/AES/.test(s)) return 'AES/EBU';
+  if (/ADAT/.test(s)) return 'ADAT';
+  if (/ETH|LAN|RJ45|DANTE|NDI/.test(s)) return 'RJ45';
+  if (/USB/.test(s)) return 'USB-B';
+  if (/HDMI/.test(s)) return 'HDMI';
+  if (/SDI/.test(s)) return 'SDI';
+  if (/DMX/.test(s)) return 'DMX';
+  if (/IEC|MAINS|PWR|POWER/.test(s)) return 'IEC';
+  if (/RF|ANT/.test(s)) return 'BNC';
+  if (/NL4|SPEAK|SPK/.test(s)) return 'NL4';
+  if (/MIDI/.test(s)) return 'GPIO';
+  if (/TRS|MIX|THRU|AUX/.test(s)) return '1/4" TRS';
+  if (/OUT/.test(s)) return 'XLR-M';
+  if (/IN|XLR/.test(s)) return 'XLR-F';
+  return 'XLR-F';
+}
+const ins  = n => (n.ports||[]).filter(p => p.dir !== 'out');
+const outs = n => (n.ports||[]).filter(p => p.dir !== 'in');
+function nodeById(id){ return state.nodes.find(n => n.id === id); }
+function portName(n, side, pid){
+  const p = (n.ports||[]).find(p => p.id === pid);
+  return p ? p.name : pid;
+}
+function portOf(n, pid){ return (n.ports||[]).find(p => p.id === pid); }
+function cardHeight(n){ return HEAD + COLH + Math.max(ins(n).length, outs(n).length) * ROWH + PADB; }
+function jackPos(n, side, pid){
+  const list = side === 'in' ? ins(n) : outs(n);
+  const i = Math.max(0, list.findIndex(p => p.id === pid));
+  const y = n.y + HEAD + COLH + i * ROWH + ROWH/2;
+  const x = side === 'in' ? n.x + JX : n.x + W - JX;
+  return {x, y};
+}
+function cableCount(n){
+  return state.cables.filter(c => c.from.node === n.id || c.to.node === n.id).length;
+}
+function inferKind(fromPort, toPort){
+  const s = (fromPort + ' ' + toPort).toUpperCase();
+  if (/AES50|AES-|AES\/EBU|STAGECONNECT|ULTRANET|ADAT/.test(s)) return 'digital';
+  if (/ETH|LAN|RJ45|USB|DANTE|GIGA/.test(s)) return 'network';
+  if (/RF|ANT|DECT/.test(s)) return 'rf';
+  if (/IEC|PWR|MAINS|POWER/.test(s)) return 'power';
+  if (/SDI|HDMI|BNC/.test(s)) return 'video';
+  if (/SPK|SPEAKER|THRU|MIX/.test(s)) return 'speaker';
+  return 'analog';
+}
+
+/* ---------- отрисовка ---------- */
+function render(){
+  const {x:px, y:py, k} = state.view;
+  let out = `<g transform="translate(${px},${py}) scale(${k})">`;
+
+  /* кабели */
+  for (const c of state.cables){
+    const a = nodeById(c.from.node), b = nodeById(c.to.node);
+    if (!a || !b) continue;
+    const p1 = jackPos(a, c.from.side, c.from.port);
+    const p2 = jackPos(b, c.to.side, c.to.port);
+    const col = (KINDS[c.kind] || KINDS.analog).color;
+    const dx = Math.max(70, Math.abs(p2.x - p1.x) * .45);
+    const s1x = p1.x + (c.from.side === 'out' ? dx : -dx);
+    const s2x = p2.x + (c.to.side === 'out' ? dx : -dx);
+    const d = `M ${p1.x} ${p1.y} C ${s1x} ${p1.y}, ${s2x} ${p2.y}, ${p2.x} ${p2.y}`;
+    const on = sel && sel.type === 'cable' && sel.id === c.id;
+    out += `<path d="${d}" fill="none" stroke="${on ? '#ffffff' : col}" stroke-width="${on ? 3.4 : 2.6}"
+              stroke-linecap="round" opacity="${on ? 1 : .95}"/>`;
+    out += `<path d="${d}" fill="none" stroke="transparent" stroke-width="16" data-cable="${c.id}" style="cursor:pointer"/>`;
+    const showChip = c.label !== '' || c.kind !== 'analog';
+    if (showChip){
+      const mx = bezier(p1, {x:s1x,y:p1.y}, {x:s2x,y:p2.y}, p2, .5);
+      const txt = c.label || (KINDS[c.kind]||KINDS.analog).label;
+      const w = mc.measureText(txt).width;
+      out += `<g data-cable="${c.id}" style="cursor:pointer">
+        <rect x="${mx.x - w/2 - 7}" y="${mx.y - 10}" width="${w + 14}" height="19" rx="9.5"
+              fill="#101114" stroke="${col}" stroke-width="1"/>
+        <text x="${mx.x}" y="${mx.y + 4}" text-anchor="middle" font-size="11" fill="#c9cbd3"
+              font-family="inherit">${esc(txt)}</text></g>`;
+    }
+  }
+
+  /* узлы */
+  for (const n of state.nodes){
+    const h = cardHeight(n);
+    const inList = ins(n), outList = outs(n);
+    const rows = Math.max(inList.length, outList.length);
+    const on = sel && sel.type === 'node' && sel.id === n.id;
+    const cnt = cableCount(n);
+    out += `<g transform="translate(${n.x},${n.y})" data-node="${n.id}" style="cursor:move">`;
+    out += `<rect x="0" y="0" width="${W}" height="${h}" rx="11" fill="#17181c"
+              stroke="${on ? '#8d919c' : '#26272d'}" stroke-width="${on ? 1.6 : 1}"/>`;
+    out += `<rect x="0" y="0" width="4" height="${h}" rx="2" fill="${n.accent}"/>`;
+    out += `<text x="16" y="21" font-size="13" font-weight="600" fill="#e8e9ec" font-family="inherit"
+              data-edit="node.title" data-node="${n.id}">${esc(fit(n.title, W-72, '600 13px -apple-system'))}</text>`;
+    if (n.subtitle)
+      out += `<text x="16" y="36" font-size="10.5" fill="#8b8d96" font-family="inherit"
+                data-edit="node.subtitle" data-node="${n.id}">${esc(fit(n.subtitle, W-72, '10.5px -apple-system'))}</text>`;
+    if (cnt){
+      out += `<circle cx="${W-19}" cy="18" r="10" fill="${n.accent}"/>`;
+      out += `<text x="${W-19}" y="22" text-anchor="middle" font-size="11" font-weight="700"
+                fill="#14151a" font-family="inherit">${cnt}</text>`;
+    }
+    out += `<line x1="12" y1="${HEAD-8}" x2="${W-12}" y2="${HEAD-8}" stroke="#24252a"/>`;
+    out += `<text x="16" y="${HEAD-1}" font-size="9.5" letter-spacing=".8" fill="#6f7280" font-family="inherit">IN</text>`;
+    out += `<text x="${W-16}" y="${HEAD-1}" text-anchor="end" font-size="9.5" letter-spacing=".8"
+              fill="#6f7280" font-family="inherit">OUT</text>`;
+
+    for (let i = 0; i < rows; i++){
+      const cy = HEAD + COLH + i * ROWH + ROWH/2;
+      const pin = inList[i], pout = outList[i];
+      if (pin){
+        const ci = cableColorAt(n.id, 'in', pin.id);
+        out += `<circle cx="${JX}" cy="${cy}" r="6.5" fill="${ci ? ci : '#101114'}" stroke="${ci ? ci : '#4a4c55'}"
+                  stroke-width="1.8" data-jack="${n.id}|in|${pin.id}" style="cursor:crosshair">`
+             + `<title>${esc(pin.name)}${pin.conn && pin.conn !== 'None' ? ' · ' + esc(pin.conn) : ''} · ${DIRS[pin.dir]||''}</title></circle>`;
+        out += `<text x="${LX}" y="${cy+4}" font-size="11" fill="#c9cbd3" font-family="inherit"
+                  data-edit="port" data-node="${n.id}" data-side="in" data-port="${pin.id}"
+                  style="cursor:text">${esc(fit(pin.name, W/2 - LX - 6, '11px -apple-system'))}</text>`;
+      }
+      if (pout){
+        const co = cableColorAt(n.id, 'out', pout.id);
+        out += `<circle cx="${W-JX}" cy="${cy}" r="6.5" fill="${co ? co : '#101114'}" stroke="${co ? co : '#4a4c55'}"
+                  stroke-width="1.8" data-jack="${n.id}|out|${pout.id}" style="cursor:crosshair">`
+             + `<title>${esc(pout.name)}${pout.conn && pout.conn !== 'None' ? ' · ' + esc(pout.conn) : ''} · ${DIRS[pout.dir]||''}</title></circle>`;
+        out += `<text x="${W-LX}" y="${cy+4}" text-anchor="end" font-size="11" fill="#c9cbd3" font-family="inherit"
+                  data-edit="port" data-node="${n.id}" data-side="out" data-port="${pout.id}"
+                  style="cursor:text">${esc(fit(pout.name, W/2 - LX - 6, '11px -apple-system'))}</text>`;
+      }
+    }
+    out += `</g>`;
+  }
+
+  if (drag && drag.mode === 'link' && drag.cur){
+    const a = nodeById(drag.from.node);
+    if (a){
+      const p1 = jackPos(a, drag.from.side, drag.from.port);
+      const col = (KINDS.analog).color;
+      out += `<path d="M ${p1.x} ${p1.y} L ${drag.cur.x} ${drag.cur.y}" stroke="${col}" stroke-width="2.4"
+                stroke-dasharray="6 5" fill="none" pointer-events="none"/>`;
+    }
+  }
+  out += `</g>`;
+  board.innerHTML = out;
+  $('#zoomLabel').textContent = Math.round(state.view.k * 100) + '%';
+}
+function cableColorAt(nodeId, side, portId){
+  const c = state.cables.find(c => (c.from.node===nodeId && c.from.side===side && c.from.port===portId) ||
+                                   (c.to.node===nodeId && c.to.side===side && c.to.port===portId));
+  return c ? (KINDS[c.kind]||KINDS.analog).color : null;
+}
+function bezier(p0,p1,p2,p3,t){
+  const u = 1-t, a = u*u*u, b = 3*u*u*t, c = 3*u*t*t, d = t*t*t;
+  return {x:a*p0.x+b*p1.x+c*p2.x+d*p3.x, y:a*p0.y+b*p1.y+c*p2.y+d*p3.y};
+}
+
+/* ---------- координаты экран → мир ---------- */
+function toWorld(ev){
+  const r = svg.getBoundingClientRect();
+  return {x:(ev.clientX - r.left - state.view.x) / state.view.k,
+          y:(ev.clientY - r.top  - state.view.y) / state.view.k};
+}
+
+/* ---------- события ---------- */
+/* ---------- свои двойные клики (не полагаемся на dblclick: DOM перерисовывается после первого клика) ---------- */
+let lastClick = {t:0, sig:''};
+function noteClick(sig, ev){
+  const now = performance.now();
+  if (sig === lastClick.sig && now - lastClick.t < 420){
+    lastClick = {t:0, sig:''};
+    handleDouble(ev, sig);
+  } else {
+    lastClick = {t:now, sig};
+  }
+}
+function handleDouble(ev, sig){
+  drag = null;                                   // чтобы карточка не поехала за вторым кликом
+  if (sig.startsWith('cable:')) return openCableModal(sig.slice(6));
+  if (sig.startsWith('edit:')){
+    const el = ev.target.closest('[data-edit]');
+    if (el) editInline(el);
+    return;
+  }
+  if (sig.startsWith('node:')) return openDeviceModal(nodeById(sig.slice(5)), null);
+  if (sig === 'empty') openDeviceModal(null, toWorld(ev));
+}
+
+svg.addEventListener('pointerdown', ev => {
+  const jack = ev.target.closest('[data-jack]');
+  if (jack){
+    const [nid, side, pid] = jack.getAttribute('data-jack').split('|');
+    drag = {mode:'link', from:{node:nid, side, port:pid}, cur:toWorld(ev)};
+    try{ svg.setPointerCapture(ev.pointerId); }catch(e){}
+    render(); return;
+  }
+  const cab = ev.target.closest('[data-cable]');
+  if (cab){
+    const id = cab.getAttribute('data-cable');
+    sel = {type:'cable', id}; render(); noteClick('cable:' + id, ev); return;
+  }
+  const ed = ev.target.closest('[data-edit]');
+  const nd = ev.target.closest('[data-node]');
+  if (nd){
+    const id = nd.getAttribute('data-node');
+    sel = {type:'node', id};
+    if (ed){                                  // по тексту — только выбор и переименование, карточку не тащим
+      render();
+      noteClick('edit:' + ed.getAttribute('data-edit') + ':' + (ed.getAttribute('data-side')||'') + ':' + (ed.getAttribute('data-port')||''), ev);
+      return;
+    }
+    const w = toWorld(ev);
+    const n = nodeById(id);
+    drag = {mode:'node', id, dx:w.x - n.x, dy:w.y - n.y};
+    try{ svg.setPointerCapture(ev.pointerId); }catch(e){}
+    render(); noteClick('node:' + id, ev); return;
+  }
+  sel = null;
+  drag = {mode:'pan', sx:ev.clientX, sy:ev.clientY, ox:state.view.x, oy:state.view.y};
+  $('#stage').classList.add('panning');
+  try{ svg.setPointerCapture(ev.pointerId); }catch(e){}
+  render(); noteClick('empty', ev);
+});
+
+svg.addEventListener('pointermove', ev => {
+  if (!drag) return;
+  if (drag.mode === 'pan'){
+    state.view.x = drag.ox + (ev.clientX - drag.sx);
+    state.view.y = drag.oy + (ev.clientY - drag.sy);
+    render();
+  } else if (drag.mode === 'node'){
+    const w = toWorld(ev), n = nodeById(drag.id);
+    n.x = Math.round(w.x - drag.dx); n.y = Math.round(w.y - drag.dy);
+    render();
+  } else if (drag.mode === 'link'){
+    drag.cur = toWorld(ev); render();
+  }
+});
+
+svg.addEventListener('pointerup', ev => {
+  if (drag && drag.mode === 'link'){
+    const t = jackAtScreen(ev.clientX, ev.clientY);
+    if (t && !(t.node === drag.from.node && t.side === drag.from.side && t.port === drag.from.port)){
+      connect(drag.from, t);
+    }
+  }
+  drag = null;
+  $('#stage').classList.remove('panning');
+  render(); save(true);
+});
+
+/* ближайший порт к точке экрана — надёжнее elementFromPoint (под курсором может лежать кабель) */
+function jackAtScreen(cx, cy, tol){
+  tol = tol || 18;
+  let best = null, bd = tol;
+  for (const n of state.nodes){
+    for (const side of ['in','out']){
+      for (const p of (side === 'in' ? ins(n) : outs(n))){
+        const el = board.querySelector(`[data-jack="${n.id}|${side}|${p.id}"]`);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        const d = Math.hypot(cx - (r.x + r.width/2), cy - (r.y + r.height/2));
+        if (d < bd){ bd = d; best = {node:n.id, side, port:p.id}; }
+      }
+    }
+  }
+  return best;
+}
+
+svg.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  const r = svg.getBoundingClientRect();
+  const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  const k0 = state.view.k;
+  const k = Math.min(3, Math.max(.25, k0 * (ev.deltaY < 0 ? 1.12 : 1/1.12)));
+  state.view.x = mx - (mx - state.view.x) * (k/k0);
+  state.view.y = my - (my - state.view.y) * (k/k0);
+  state.view.k = k;
+  render();
+}, {passive:false});
+
+/* двойные клики обрабатываются в pointerdown через noteClick */
+
+/* ---------- действия ---------- */
+function connect(from, to){
+  const a = nodeById(from.node), b = nodeById(to.node);
+  if (!a || !b) return;
+  const kind = inferKind(portName(a, from.side, from.port), portName(b, to.side, to.port));
+  state.cables.push({id:uid('c'), from, to, kind, label:''});
+  sel = {type:'cable', id:state.cables[state.cables.length-1].id};
+}
+function mkPort(name, dir, conn){
+  return {id:uid('p'), name:name, dir:dir || 'in', conn:conn || guessConn(name)};
+}
+function addNode(cfg){
+  const n = {
+    id: uid('n'),
+    x: Math.round(cfg.x ?? (80 - state.view.x)), y: Math.round(cfg.y ?? (80 - state.view.y)),
+    title: cfg.title || 'Новое устройство', subtitle: cfg.subtitle || '',
+    accent: cfg.accent || ACCENTS[0],
+    ports: cfg.ports
+      ? cfg.ports.map(p => ({id:p.id || uid('p'), name:p.name, conn:p.conn || guessConn(p.name), dir:p.dir || 'in'}))
+      : [
+          ...(cfg.in  || []).map(p => typeof p === 'string' ? mkPort(p, 'in')  : p),
+          ...(cfg.out || []).map(p => typeof p === 'string' ? mkPort(p, 'out') : p)
+        ]
+  };
+  state.nodes.push(n);
+  sel = {type:'node', id:n.id};
+  render(); save();
+  return n;
+}
+function delSel(){
+  if (!sel) return;
+  if (sel.type === 'node'){
+    state.nodes = state.nodes.filter(n => n.id !== sel.id);
+    state.cables = state.cables.filter(c => c.from.node !== sel.id && c.to.node !== sel.id);
+  } else {
+    state.cables = state.cables.filter(c => c.id !== sel.id);
+  }
+  sel = null; render(); save();
+}
+function dupSel(){
+  if (!sel || sel.type !== 'node') return;
+  const n = nodeById(sel.id);
+  const copy = JSON.parse(JSON.stringify(n));
+  copy.id = uid('n'); copy.x += 30; copy.y += 30; copy.title += ' (копия)';
+  (copy.ports||[]).forEach(p => p.id = uid('p'));
+  state.nodes.push(copy); sel = {type:'node', id:copy.id}; render(); save();
+}
+/* после правки портов выкидываем кабели, которые указывали на удалённые порты */
+function pruneCables(){
+  const alive = (ref) => {
+    const n = nodeById(ref.node); if (!n) return false;
+    return (n.ports||[]).some(p => p.id === ref.port);
+  };
+  const before = state.cables.length;
+  state.cables = state.cables.filter(c => alive(c.from) && alive(c.to));
+  return before - state.cables.length;
+}
+/* ---------- модалка кабеля ---------- */
+function openCableModal(cid){
+  const c = state.cables.find(x => x.id === cid); if (!c) return;
+  const a = nodeById(c.from.node), b = nodeById(c.to.node);
+  if (!a || !b) return;
+  modal(`
+    <h3>Кабель</h3>
+    <div class="tip">${esc(a.title)} · ${esc(portName(a, c.from.side, c.from.port))}
+      &nbsp;→&nbsp; ${esc(b.title)} · ${esc(portName(b, c.to.side, c.to.port))}</div>
+    <div class="row">
+      <label>Подпись на кабеле<input id="cLabel" value="${esc(c.label)}"
+        placeholder="${esc((KINDS[c.kind]||KINDS.analog).label)}"></label>
+      <label>Тип сигнала<select id="cKind">
+        ${Object.entries(KINDS).map(([k,v]) => `<option value="${k}" ${k === c.kind ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}
+      </select></label>
+    </div>
+    <div class="actions">
+      <button class="danger" id="cDel">Удалить кабель</button>
+      <button data-close>Отмена</button><button class="primary" id="cOk">Сохранить</button>
+    </div>`,
+    () => {
+      $('#cOk').onclick = () => {
+        c.label = $('#cLabel').value.trim();
+        c.kind = $('#cKind').value;
+        closeModal(); render(); save();
+      };
+      $('#cDel').onclick = () => {
+        state.cables = state.cables.filter(x => x.id !== c.id);
+        sel = null; closeModal(); render(); save();
+      };
+    });
+}
+
+/* ---------- инлайн-редактирование через модалку ---------- */
+function editInline(el){
+  const kind = el.getAttribute('data-edit');
+  const nid = el.getAttribute('data-node');
+  const n = nodeById(nid);
+  if (kind === 'node.title' || kind === 'node.subtitle'){
+    const key = kind === 'node.title' ? 'title' : 'subtitle';
+    textModal(kind === 'node.title' ? 'Название устройства' : 'Модель / подпись', n[key], v => {
+      n[key] = v; render(); save();
+    });
+  } else if (kind === 'port'){
+    const pid = el.getAttribute('data-port');
+    const p = portOf(n, pid);
+    if (!p) return;
+    textModal('Имя порта', p.name, v => { p.name = v; render(); save(); });
+  }
+}
+function textModal(title, value, onOk){
+  modal(`
+    <h3>${esc(title)}</h3>
+    <div class="row"><label>Значение<input id="mVal" value="${esc(value)}"></label></div>
+    <div class="actions"><button data-close>Отмена</button><button class="primary" id="mOk">ОК</button></div>`,
+    () => {
+      const inp = $('#mVal'); inp.focus(); inp.select();
+      $('#mOk').onclick = () => { onOk(inp.value.trim()); closeModal(); };
+      inp.onkeydown = e => { if (e.key === 'Enter'){ onOk(inp.value.trim()); closeModal(); } };
+    });
+}
+
+/* ---------- модалка устройства ---------- */
+const PRESETS = {
+  'WING Compact': {title:'Behringer WING Compact', subtitle:'24 входа Midas PRO · 3× AES50', accent:'#e8933c',
+    in:['IN1','IN2','IN3','IN4','IN5','IN6'], out:['OUT1','OUT2','OUT3','OUT4','AES50-A','AES50-B']},
+  'Midas DL32': {title:'Midas DL32', subtitle:'32 входа · 16 выходов · 3U', accent:'#3fa9f5',
+    in:['XLR in 1','XLR in 2','XLR in 3','XLR in 4','XLR in 5','XLR in 6','XLR in 7','XLR in 8'],
+    out:['XLR out 1','XLR out 2','XLR out 3','XLR out 4','AES-A','AES-B']},
+  'Микрофон (XLR)': {title:'Worship Leader Vox', subtitle:'Shure SM58', accent:'#e8933c',
+    in:[], out:['XLR Out']},
+  'Радиомикрофон': {title:'Pastor Headset', subtitle:'Shure QLXD4 · 15 мВт', accent:'#e05b5b',
+    in:[], out:['XLR Out']},
+  'Колонка (активная)': {title:'Main PA Left', subtitle:'QSC K12.2 · 500 Вт', accent:'#f2d14a',
+    in:['IN','XLR In'], out:['Thru']},
+  'Ноутбук / Playback': {title:'Playback Mac', subtitle:'ProPresenter', accent:'#4cd07d',
+    in:[], out:['Out L','Out R']},
+  'Пустая карточка': {title:'Новое устройство', subtitle:'', accent:'#6c63ff', in:[], out:[]}
+};
+/* строки портов, которые редактируются в модалке */
+let modalPorts = [];
+const connOptions = sel => CONNECTORS.map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
+const dirOptions  = sel => Object.entries(DIRS).map(([k,v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+
+function renderPortRows(){
+  const box = $('#fPorts');
+  if (!modalPorts.length){ box.innerHTML = '<div class="pempty">Портов пока нет — нажми «+ Порт».</div>'; return; }
+  box.innerHTML = modalPorts.map((p, i) => `
+    <div class="prow" data-i="${i}">
+      <span class="pgrip" title="Тяни, чтобы переставить">⠿</span>
+      <input class="pname" value="${esc(p.name)}" placeholder="Имя порта">
+      <select class="pconn" title="Разъём">${connOptions(p.conn)}</select>
+      <select class="pdir" title="Направление">${dirOptions(p.dir)}</select>
+      <span class="pacts">
+        <button class="pmv" data-d="-1" title="Выше">↑</button>
+        <button class="pmv" data-d="1" title="Ниже">↓</button>
+        <button class="pdel" title="Удалить порт">✕</button>
+      </span>
+    </div>`).join('');
+  box.querySelectorAll('.prow').forEach(row => {
+    const i = +row.getAttribute('data-i');
+    row.querySelector('.pname').oninput = e => { modalPorts[i].name = e.target.value; };
+    row.querySelector('.pconn').onchange = e => { modalPorts[i].conn = e.target.value; };
+    row.querySelector('.pdir').onchange  = e => { modalPorts[i].dir  = e.target.value; };
+    row.querySelector('.pdel').onclick   = () => { modalPorts.splice(i,1); renderPortRows(); };
+    row.querySelectorAll('.pmv').forEach(b => b.onclick = () => {
+      const d = +b.getAttribute('data-d'), j = i + d;
+      if (j < 0 || j >= modalPorts.length) return;
+      const [it] = modalPorts.splice(i,1);
+      modalPorts.splice(j,0,it);
+      renderPortRows();
+    });
+    row.querySelector('.pgrip').onpointerdown = ev => startRowDrag(ev, box, i);
+  });
+}
+/* перетаскивание строки за ⠿ */
+function startRowDrag(ev, box, from){
+  ev.preventDefault();
+  let cur = from;
+  const rows = () => [...box.querySelectorAll('.prow')];
+  const mark = () => { rows().forEach((r,k) => r.classList.toggle('dragging', k === cur)); };
+  mark();
+  const move = e2 => {
+    const list = rows();
+    if (!list.length) return;
+    let idx = list.findIndex(r => { const b = r.getBoundingClientRect(); return e2.clientY < b.top + b.height/2; });
+    if (idx === -1) idx = list.length - 1;
+    if (idx !== cur){
+      const [it] = modalPorts.splice(cur,1);
+      modalPorts.splice(idx,0,it);
+      cur = idx;
+      renderPortRows();
+      mark();
+    }
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    renderPortRows();
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+function openDeviceModal(node, worldPos){
+  const editing = !!node;
+  const c = node || {title:'', subtitle:'', accent:ACCENTS[0], ports:[]};
+  modalPorts = (c.ports||[]).map(p => ({id:p.id, name:p.name, conn:p.conn || 'None', dir:p.dir || 'in'}));
+  modal(`
+    <h3>${editing ? 'Устройство' : 'Новое устройство'}</h3>
+    <div class="tip">Порт = имя + разъём + направление. Порядок строк = порядок портов в колонке: тяни строку за ⠿ или жми ↑ ↓. «I/O» — двунаправленный: кружок появится и в колонке IN, и в OUT.</div>
+    <div class="row">
+      <label>Название<input id="fTitle" value="${esc(c.title)}" placeholder="Worship Leader Vox"></label>
+      <label>Модель / подпись<input id="fSub" value="${esc(c.subtitle||'')}" placeholder="Shure SM58"></label>
+    </div>
+    <div class="row">
+      <label>Пресет<select id="fPreset">
+        <option value="">— не менять —</option>
+        ${Object.keys(PRESETS).map(k => `<option>${esc(k)}</option>`).join('')}
+      </select></label>
+    </div>
+    <div class="row">
+      <label>Цвет
+        <div class="swatches" id="fAcc">
+          ${ACCENTS.map(a => `<button data-acc="${a}" style="background:${a}" class="${a===c.accent?'sel':''}"></button>`).join('')}
+        </div>
+        <div class="crow">
+          <input type="color" id="fPick" value="${esc(c.accent)}" title="Пипетка">
+          <input class="hex" id="fHex" value="${esc(c.accent)}" spellcheck="false" placeholder="#6c63ff">
+          <span class="tip" style="margin:0">hex, например #4c8bf5</span>
+        </div>
+        <div class="recent" id="fRecent"></div>
+      </label>
+    </div>
+    <div class="phead">
+      <b>Порты <span id="fCount"></span></b>
+      <div class="grp">
+        <button id="fAdd">+ Порт ▾</button>
+        <button id="fBulkBtn">Массовый ввод</button>
+      </div>
+    </div>
+    <div class="ports" id="fPorts"></div>
+    <div class="bulk" id="fBulk" hidden>
+      <div class="tip">По одному порту в строке — добавит их разом с выбранным разъёмом и направлением.</div>
+      <div class="row"><label>Имена портов<textarea id="bNames" placeholder="XLR in 1&#10;XLR in 2&#10;XLR in 3"></textarea></label></div>
+      <div class="cols">
+        <label style="flex:1;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted)">Разъём
+          <select id="bConn">${connOptions('XLR-F')}</select></label>
+        <label style="flex:1;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted)">Направление
+          <select id="bDir">${dirOptions('in')}</select></label>
+        <button class="primary" id="bAdd">Добавить</button>
+      </div>
+    </div>
+    <div class="actions">
+      ${editing ? '<button class="danger" id="fDel">Удалить устройство</button>' : ''}
+      <button data-close>Отмена</button><button class="primary" id="fOk">${editing ? 'Сохранить' : 'Добавить'}</button>
+    </div>`,
+    () => {
+      let accent = c.accent;
+      const refresh = () => {
+        renderPortRows();
+        $('#fCount').textContent = modalPorts.length ? '(' + modalPorts.length + ')' : '';
+      };
+      refresh();
+      /* цвет: палитра + пипетка + hex + недавние */
+      const hexEl = $('#fHex'), pickEl = $('#fPick'), swBox = $('#fAcc'), recBox = $('#fRecent');
+      const markSwatch = col => [...swBox.children].forEach(x => x.classList.toggle('sel', x.getAttribute('data-acc') === col));
+      const renderRecents = list => {
+        const cols = list || readRecents();
+        recBox.innerHTML = cols.map(x => `<button data-rec="${esc(x)}" style="background:${x}" title="${esc(x)}"></button>`).join('');
+        recBox.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => paint(b.getAttribute('data-rec'), true));
+      };
+      const paint = (col, remember) => {
+        accent = col;
+        hexEl.value = col; hexEl.classList.remove('bad');
+        pickEl.value = col;
+        markSwatch(col);
+        if (remember) renderRecents(pushRecent(col));
+      };
+      renderRecents();
+      hexEl.oninput = () => {
+        const col = normHex(hexEl.value);
+        if (col){ accent = col; pickEl.value = col; markSwatch(col); hexEl.classList.remove('bad'); }
+        else hexEl.classList.add('bad');
+      };
+      hexEl.onchange = () => {
+        const col = normHex(hexEl.value);
+        if (col) paint(col, true);
+        else { hexEl.value = accent; hexEl.classList.remove('bad'); }
+      };
+      pickEl.oninput  = () => paint(pickEl.value, false);
+      pickEl.onchange = () => paint(pickEl.value, true);
+      $('#fAcc').onclick = e => {
+        const b = e.target.closest('[data-acc]'); if (!b) return;
+        paint(b.getAttribute('data-acc'), false);
+      };
+      /* выпадающее меню «+ Порт» */
+      $('#fAdd').onclick = e => {
+        e.stopPropagation();
+        const grp = e.currentTarget.parentElement;
+        if (grp.querySelector('.menu')){ grp.querySelector('.menu').remove(); return; }
+        const m = document.createElement('div');
+        m.className = 'menu';
+        m.innerHTML = Object.entries(DIRS).map(([k,v]) => `<button data-dir="${k}">${esc(v)}</button>`).join('');
+        grp.appendChild(m);
+        m.onclick = ev2 => {
+          const k = ev2.target.getAttribute('data-dir'); if (!k) return;
+          modalPorts.push({id:null, name:'', conn:'None', dir:k});
+          m.remove(); refresh();
+          const rows = $('#fPorts').querySelectorAll('.prow');
+          const last = rows[rows.length-1];
+          if (last) last.querySelector('.pname').focus();
+        };
+      };
+      document.addEventListener('click', function once(ev2){
+        const m = document.querySelector('#modalCard .menu');
+        if (m && !m.contains(ev2.target)) { m.remove(); document.removeEventListener('click', once); }
+      });
+      $('#fBulkBtn').onclick = () => { const b = $('#fBulk'); b.hidden = !b.hidden; };
+      $('#bAdd').onclick = () => {
+        const names = $('#bNames').value.split('\n').map(s => s.trim()).filter(Boolean);
+        const conn = $('#bConn').value, dir = $('#bDir').value;
+        names.forEach(nm => modalPorts.push({id:null, name:nm, conn, dir}));
+        $('#bNames').value = ''; refresh();
+      };
+      $('#fPreset').onchange = e => {
+        const p = PRESETS[e.target.value]; if (!p) return;
+        $('#fTitle').value = p.title; $('#fSub').value = p.subtitle;
+        modalPorts = [
+          ...(p.in  || []).map(nm => ({id:null, name:nm, conn:guessConn(nm), dir:'in'})),
+          ...(p.out || []).map(nm => ({id:null, name:nm, conn:guessConn(nm), dir:'out'}))
+        ];
+        accent = p.accent;
+        paint(p.accent, false);
+        refresh();
+      };
+      $('#fOk').onclick = () => {
+        const ports = modalPorts
+          .filter(p => (p.name||'').trim())
+          .map(p => ({id:p.id || uid('p'), name:p.name.trim(), conn:p.conn, dir:p.dir}));
+        const cfg = {title:$('#fTitle').value.trim() || 'Устройство', subtitle:$('#fSub').value.trim(), accent};
+        if (editing){
+          node.ports = ports;
+          node.title = cfg.title; node.subtitle = cfg.subtitle; node.accent = cfg.accent;
+          const dropped = pruneCables();
+          if (dropped) flash('−' + dropped + ' каб.');
+        } else {
+          addNode({...cfg, ports, x: worldPos ? worldPos.x : undefined, y: worldPos ? worldPos.y : undefined});
+        }
+        closeModal(); render(); save();
+      };
+      if (editing) $('#fDel').onclick = () => { delSel(); closeModal(); };
+    }, true);
+}
+function modal(html, after, wide){
+  const card = $('#modalCard');
+  card.className = 'card' + (wide ? ' wide' : '');
+  card.innerHTML = html;
+  $('#modal').classList.add('on');
+  card.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+  after && after();
+}
+function closeModal(){ $('#modal').classList.remove('on'); $('#modalCard').innerHTML = ''; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+/* ---------- пример ---------- */
+function demo(){
+  state = { nodes:[], cables:[], view:{x:80,y:80,k:1} };
+  const mk = (preset, x, y, extra={}) => {
+    const p = PRESETS[preset];
+    return addNode({title:p.title, subtitle:p.subtitle, accent:p.accent,
+      in:p.in.slice(), out:p.out.slice(), x, y, ...extra});
+  };
+  const wing  = mk('WING Compact', 640, 40);
+  const paL   = mk('Колонка (активная)', 1100, 10);
+  const paR   = mk('Колонка (активная)', 1100, 150);
+  paR.title = 'Main PA Right';
+  const dl32  = mk('Midas DL32', 420, 380);
+  const vox1  = mk('Микрофон (XLR)', 40, 380);
+  const vox2  = mk('Микрофон (XLR)', 40, 520);
+  const past  = mk('Радиомикрофон', 40, 240);
+  const mac   = mk('Ноутбук / Playback', 40, 90);
+  const link = (a, aside, aport, b, bside, bport, label) => {
+    const A = nodeById(a.id), B = nodeById(b.id);
+    const from = {node:A.id, side:aside, port:(aside==='in'?ins(A):outs(A))[aport].id};
+    const to   = {node:B.id, side:bside, port:(bside==='in'?ins(B):outs(B))[bport].id};
+    state.cables.push({id:uid('c'), from, to,
+      kind: inferKind(portName(A,from.side,from.port), portName(B,to.side,to.port)), label:label||''});
+  };
+  link(past,'out',0, dl32,'in',0, '');
+  link(vox1,'out',0, dl32,'in',1, '');
+  link(vox2,'out',0, dl32,'in',2, '');
+  link(dl32,'out',4, wing,'in',0, 'AES50');       // AES-A -> IN1 (цифровая линия)
+  link(wing,'out',0, paL,'in',1, '');
+  link(wing,'out',1, paR,'in',1, '');
+  link(mac,'out',0, wing,'in',1, '');
+  sel = null; render(); save();
+}
+
+/* ---------- сохранение ---------- */
+const LS = 'signalflow.v1';
+/* старый формат (in[]/out[]) → ports[] */
+function migrate(s){
+  if (!s || !Array.isArray(s.nodes)) return s;
+  for (const n of s.nodes){
+    if (Array.isArray(n.ports)) continue;
+    n.ports = [
+      ...(n.in  || []).map(p => ({id:p.id || uid('p'), name:p.name, conn:guessConn(p.name), dir:'in'})),
+      ...(n.out || []).map(p => ({id:p.id || uid('p'), name:p.name, conn:guessConn(p.name), dir:'out'}))
+    ];
+    delete n.in; delete n.out;
+  }
+  return s;
+}
+function save(silent){
+  try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){}
+  scheduleFileWrite();
+  if (!silent) flash('в браузере');
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(LS);
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    if (!s || !Array.isArray(s.nodes)) return false;
+    state = migrate(s); state.view = state.view || {x:60,y:60,k:1};
+    return true;
+  }catch(e){ return false; }
+}
+function flash(msg){
+  const el = $('#zoomLabel');
+  const old = el.textContent;
+  el.textContent = msg;
+  setTimeout(() => { el.textContent = old; }, 1100);
+}
+
+/* ---------- файл на диске (File System Access API, Chrome) ---------- */
+let fileHandle = null, writeTimer = null, lastWrite = null;
+const FS_OK = typeof window.showSaveFilePicker === 'function';
+
+function setFileStatus(kind){
+  const el = $('#fileStat'), btn = $('#btnFile');
+  if (!el) return;
+  if (!fileHandle){ el.className = ''; el.textContent = ''; btn.textContent = 'В файл…'; return; }
+  btn.textContent = 'Файл ✓';
+  btn.title = 'Схема пишется в ' + fileHandle.name + ' после каждой правки. Нажми, чтобы записать сейчас.';
+  const t = lastWrite ? ' · ' + lastWrite.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : '';
+  if (kind === 'need'){ el.className = 'need'; el.textContent = fileHandle.name + ' · нужен доступ'; }
+  else if (kind === 'err'){ el.className = 'err'; el.textContent = fileHandle.name + ' · ошибка записи'; }
+  else if (kind === 'dirty'){ el.className = 'need'; el.textContent = fileHandle.name + ' · записываю…'; }
+  else { el.className = 'ok'; el.textContent = fileHandle.name + ' · записано' + t; }
+}
+async function writeFileNow(){
+  if (!fileHandle) return;
+  try{
+    const w = await fileHandle.createWritable();
+    await w.write(JSON.stringify(state, null, 1));
+    await w.close();
+    lastWrite = new Date();
+    setFileStatus('ok');
+  }catch(e){ setFileStatus('err'); }
+}
+function scheduleFileWrite(){
+  if (!fileHandle) return;
+  setFileStatus('dirty');
+  clearTimeout(writeTimer);
+  writeTimer = setTimeout(writeFileNow, 400);
+}
+function idb(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('signalflow', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbSet(k, v){ const db = await idb(); return new Promise((res,rej)=>{ const t = db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+async function idbGet(k){ const db = await idb(); return new Promise((res,rej)=>{ const t = db.transaction('kv','readonly'); const q = t.objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+
+/* чтение схемы из файла: {parsed, lastModified} | null (пустой файл) | исключение notSchema */
+async function readHandle(h){
+  const f = await h.getFile();
+  if (f.size <= 4) return null;
+  let s;
+  try{ s = JSON.parse(await f.text()); }catch(e){ s = null; }
+  if (!s || !Array.isArray(s.nodes) || !s.nodes.length){
+    const err = new Error('not-schema'); err.notSchema = true; throw err;
+  }
+  return {parsed:s, lastModified:f.lastModified};
+}
+function applyLoaded(s, lastModified){
+  state = migrate(s); state.view = state.view || {x:60,y:60,k:1};
+  sel = null; render(); save(true);
+  lastWrite = lastModified ? new Date(lastModified) : new Date();
+  setFileStatus('ok'); flash('из файла');
+}
+/* выбрать файл: если в нём уже есть схема — предложить загрузить её, иначе писать текущую */
+async function attachFile(){
+  if (!FS_OK){ flash('файлы недоступны — скачал JSON'); exportJson(); return; }
+  let h;
+  try{
+    h = await window.showSaveFilePicker({
+      suggestedName: 'схема-звук.json',
+      types: [{description:'Схема (JSON)', accept:{'application/json':['.json']}}]
+    });
+  }catch(e){ return; }                       // отменил диалог
+  fileHandle = h;
+  try{ await idbSet('file', h); }catch(e){}
+  try{
+    const got = await readHandle(h);
+    if (got && confirm('В файле уже есть схема: ' + got.parsed.nodes.length + ' карточек. Загрузить её вместо текущей?')){
+      applyLoaded(got.parsed, got.lastModified);
+      return;
+    }
+  }catch(e){
+    if (e && e.notSchema && !confirm('Файл «' + h.name + '» не похож на схему. Перезаписать его текущей?')){
+      fileHandle = null;
+      try{ await idbSet('file', null); }catch(_){}
+      setFileStatus();
+      return;
+    }
+  }
+  await writeFileNow();
+}
+/* при запуске: файл — источник истины, поэтому читаем из него, а не затираем */
+async function reattachFile(){
+  let h = null;
+  try{ h = await idbGet('file'); }catch(e){}
+  if (!h || !h.queryPermission) return;
+  fileHandle = h;
+  let p = 'denied';
+  try{ p = await h.queryPermission({mode:'readwrite'}); }catch(e){}
+  if (p !== 'granted'){ setFileStatus('need'); return; }
+  try{
+    const got = await readHandle(h);
+    if (got){ applyLoaded(got.parsed, got.lastModified); return; }
+    await writeFileNow();                    // файл пустой — пишем то, что есть
+  }catch(e){
+    /* на старте ничего не перезаписываем: чужой файл — просто отцепляемся */
+    fileHandle = null;
+    try{ await idbSet('file', null); }catch(_){}
+    setFileStatus();
+  }
+}
+
+/* ---------- экспорт ---------- */
+function bounds(){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for (const n of state.nodes){
+    x0 = Math.min(x0,n.x); y0 = Math.min(y0,n.y);
+    x1 = Math.max(x1,n.x+W); y1 = Math.max(y1,n.y+cardHeight(n));
+  }
+  if (x0 > x1) return {x:0,y:0,w:900,h:600};
+  const pad = 60;
+  return {x:x0-pad, y:y0-pad, w:x1-x0+pad*2, h:y1-y0+pad*2};
+}
+function exportSVG(){
+  const b = bounds();
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('width', b.w); clone.setAttribute('height', b.h);
+  clone.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const bg = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  bg.setAttribute('x', b.x); bg.setAttribute('y', b.y);
+  bg.setAttribute('width', b.w); bg.setAttribute('height', b.h); bg.setAttribute('fill', '#0f1013');
+  clone.insertBefore(bg, clone.firstChild);
+  /* сбросить панораму/зум: внешняя группа #board и вложенная world-группа */
+  const outer = clone.querySelector('g');
+  if (outer){
+    outer.setAttribute('transform', 'translate(0,0)');
+    const world = outer.querySelector('g');
+    if (world) world.setAttribute('transform', 'translate(0,0) scale(1)');
+  }
+  return {str:new XMLSerializer().serializeToString(clone), b};
+}
+function download(name, dataUrl){
+  const a = document.createElement('a');
+  a.href = dataUrl; a.download = name; a.click();
+}
+function exportPNG(){
+  const {str, b} = exportSVG();
+  const img = new Image();
+  const scale = 2;
+  img.onload = () => {
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(b.w * scale); cv.height = Math.round(b.h * scale);
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#0f1013'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    download('signal-flow.png', cv.toDataURL('image/png'));
+  };
+  img.onerror = () => flash('PNG не вышел');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+
+/* ---------- кнопки ---------- */
+$('#btnAdd').onclick = () => openDeviceModal(null, null);
+$('#btnDup').onclick = dupSel;
+$('#btnDel').onclick = delSel;
+$('#btnDemo').onclick = demo;
+$('#btnClear').onclick = () => { if (confirm('Очистить схему?')){ state = {nodes:[],cables:[],view:{x:60,y:60,k:1}}; sel=null; render(); save(); } };
+$('#btnSave').onclick = () => save();
+$('#btnPng').onclick = exportPNG;
+$('#btnSvg').onclick = () => {
+  const {str} = exportSVG();
+  download('signal-flow.svg', 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str));
+};
+function exportJson(){
+  download('signal-flow.json', 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 1)));
+}
+$('#btnJson').onclick = exportJson;
+$('#btnFile').onclick = async () => {
+  if (fileHandle){
+    let p = 'denied';
+    try{ p = await fileHandle.queryPermission({mode:'readwrite'}); }catch(e){}
+    if (p !== 'granted'){
+      try{ p = await fileHandle.requestPermission({mode:'readwrite'}); }catch(e){}
+      if (p !== 'granted'){ setFileStatus('need'); return; }
+    }
+    await writeFileNow();
+  } else {
+    await attachFile();
+  }
+};
+$('#btnLoad').onclick = () => $('#fileJson').click();
+$('#fileJson').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const s = JSON.parse(r.result);
+      if (!s.nodes) throw 0;
+      state = migrate(s); state.view = state.view || {x:60,y:60,k:1};
+      sel = null; render(); save();
+    }catch(err){ alert('Не похоже на файл схемы'); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+};
+$('#btnIn').onclick  = () => { state.view.k = Math.min(3, state.view.k*1.15); render(); };
+$('#btnOut').onclick = () => { state.view.k = Math.max(.25, state.view.k/1.15); render(); };
+$('#btnFit').onclick = () => {
+  if (!state.nodes.length) return;
+  const b = bounds(), r = svg.getBoundingClientRect();
+  const k = Math.min(3, Math.max(.25, Math.min(r.width/b.w, r.height/b.h)));
+  state.view = {k, x:(r.width - b.w*k)/2 - b.x*k, y:(r.height - b.h*k)/2 - b.y*k};
+  render();
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  const tag = (e.target.tagName||'').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); delSel(); return; }
+  if (e.key === 'Enter' && sel){                       // открыть редактор выбранного
+    e.preventDefault();
+    if (sel.type === 'node') openDeviceModal(nodeById(sel.id), null);
+    else openCableModal(sel.id);
+    return;
+  }
+  if (e.key.startsWith('Arrow') && sel && sel.type === 'node'){
+    e.preventDefault();
+    const n = nodeById(sel.id), step = e.shiftKey ? 10 : 1;
+    if (e.key === 'ArrowLeft')  n.x -= step;
+    if (e.key === 'ArrowRight') n.x += step;
+    if (e.key === 'ArrowUp')    n.y -= step;
+    if (e.key === 'ArrowDown')  n.y += step;
+    render(); save(true);
+  }
+});
+window.addEventListener('resize', render);
+
+/* ---------- легенда ---------- */
+$('#legend').innerHTML = Object.values(KINDS)
+  .map(k => `<div><i style="background:${k.color}"></i>${k.name}</div>`).join('');
+
+/* ---------- старт ---------- */
+if (!load()) demo();
+render();
+setFileStatus();
+reattachFile();
+
+/* API для отладки/тестов */
+window.SF = {get state(){return state;}, addNode, connect, demo, render, save, load, exportSVG, bounds, PRESETS, nodeById,
+  writeFileNow, attachFile, reattachFile, readHandle, applyLoaded,
+  setFileHandle(h){ fileHandle = h; }, get fileHandle(){ return fileHandle; }};
+})();
+</script>
+</body>
+</html>
