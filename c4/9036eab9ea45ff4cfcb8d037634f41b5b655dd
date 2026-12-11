@@ -1,0 +1,22 @@
+.gitignore
+  h_0ba72ec0e2d3e7 1-2
+README.md
+  h_0ba72ec0e2d3e7 1-80
+docs/demo-schema.json
+  h_0ba72ec0e2d3e7 1-418
+index.html
+  h_0ba72ec0e2d3e7 1-19
+signal-flow.html
+  h_0ba72ec0e2d3e7 1-1166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c49036eab9ea45ff4cfcb8d037634f41b5b655dd",
+  "prompts": {},
+  "humans": {
+    "h_0ba72ec0e2d3e7": {
+      "author": "dmitry <sakardin@gmail.com>"
+    }
+  }
+}
